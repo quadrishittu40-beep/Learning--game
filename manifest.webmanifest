@@ -1,0 +1,16 @@
+{
+  "name": "Maknaz Learning Games",
+  "short_name": "Maknaz",
+  "description": "Free memory-match games for learning Arabic and Islamic vocabulary.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071530",
+  "theme_color": "#071530",
+  "lang": "en",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

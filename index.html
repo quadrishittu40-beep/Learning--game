@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maknaz Learning Games</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071530">
+<meta name="description" content="Free memory-match games for learning Arabic and Islamic vocabulary. Play every day, build your streak and share your results.">
+<link rel="canonical" href="https://maknaz-learning-games.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Maknaz Learning Games">
+<meta property="og:title" content="Maknaz Learning Games">
+<meta property="og:description" content="Match Arabic words with their meanings. 8 levels, a daily challenge and a daily streak. Free to play.">
+<meta property="og:url" content="https://maknaz-learning-games.vercel.app/">
+<meta property="og:image" content="https://maknaz-learning-games.vercel.app/icon-192.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maknaz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hanken+Grotesk:wght@400;500;700&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #071530; --surface: #0E2347; --ink: #E8EEFA; --ink-soft: #A5B6D6; --line: #263F6E;
+    --back: #123A7A; --on-back: #EEF4F5; --back-line: #E0B65C;
+    --face-ar: #10294F; --face-en: #1A3A6E; --accent: #E0B65C; --brass: #E0B65C; --on-brass: #241904;
+    --match: #62C093; --miss: #E88674;
+    --font-ar: "Amiri", "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", serif;
+    --font-display: "Reem Kufi", "Hanken Grotesk", system-ui, sans-serif;
+    --font-body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--font-body);
+    padding-block: max(20px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  button, input { font: inherit; color: inherit; }
+  .app { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 0; font: 700 1.55rem/1.15 var(--font-display); text-wrap: balance; }
+  h2 { margin: 0; font: 700 1.45rem/1.2 var(--font-display); text-wrap: balance; }
+  p { margin: 0; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo { flex: none; width: 72px; height: 72px; border-radius: 16px; }
+  .sub { margin-top: 4px; color: var(--ink-soft); font-size: 0.95rem; }
+  .label { margin: 0 0 8px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+  .blurb { margin: 8px 0 0; color: var(--ink-soft); font-size: 0.9rem; }
+
+  .topbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: -20px -16px -6px; padding: 10px 16px 8px; background: var(--bg); }
+  .tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .chip { min-width: 36px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 500; font-size: 0.88rem; cursor: pointer; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .coins { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .coin { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brass); color: var(--on-brass); font: 700 1rem/1 var(--font-ar); border: 2px solid var(--back-line); box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35); }
+  .coins.bump { animation: bump 0.6s ease; }
+  @keyframes bump { 30% { transform: scale(1.12); } }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+  .tile .k { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+  .tile .big { font: 700 1.9rem/1.1 var(--font-display); }
+  .tile .big small { font: 500 0.9rem var(--font-body); color: var(--ink-soft); }
+  .tile-t { font-weight: 700; }
+  .tile-s { color: var(--ink-soft); font-size: 0.82rem; flex: 1; }
+  #streak-tile { border-color: var(--brass); }
+
+  .modebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--brass); border-radius: 10px; background: var(--surface); font-weight: 700; }
+
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg button { min-height: 48px; padding: 6px 4px; border: 0; border-left: 1px solid var(--line); background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+  .seg button:first-child { border-left: 0; }
+  .seg button[aria-pressed="true"] { background: var(--back); color: var(--on-back); }
+  .seg .lv { font-weight: 700; }
+  .seg .lv-s { font-size: 0.78rem; opacity: 0.8; font-variant-numeric: tabular-nums; }
+  .grp { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+
+  .stages { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .stages summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; cursor: pointer; list-style: none; }
+  .stages summary::-webkit-details-marker { display: none; }
+  .stages summary::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft); transform: rotate(45deg); margin-left: 2px; }
+  .stages[open] summary::after { transform: rotate(-135deg); }
+  .s-text { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+  .s-main { font-weight: 700; }
+  .s-topic { color: var(--ink-soft); font-size: 0.88rem; }
+  .s-done { color: var(--ink-soft); font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+  .st { position: relative; min-height: 46px; border: 1px solid var(--line); border-radius: 6px; background: transparent; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .st.done { border-color: var(--match); color: var(--match); }
+  .st.done::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 3px; border-left: 2px solid var(--match); border-bottom: 2px solid var(--match); transform: rotate(-45deg); }
+  .st.current { background: var(--back); border-color: var(--back); color: var(--on-back); }
+  .st.current::after { border-color: var(--back-line); }
+
+  .recap { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .recap ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+  .recap li { font-weight: 700; font-size: 0.98rem; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; color: var(--rc); }
+  .recap .ra { font-family: var(--font-ar); font-size: 1.3rem; unicode-bidi: isolate; }
+  .rc0 { --rc: #FF8A80; } .rc1 { --rc: #6FD3A0; } .rc2 { --rc: #8DB8FF; } .rc3 { --rc: #FFB454; }
+  .rc4 { --rc: #D7A6FF; } .rc5 { --rc: #5FD6DE; } .rc6 { --rc: #FF8FC3; } .rc7 { --rc: #C8DB5A; }
+  @media (max-width: 340px) { .recap ul { grid-template-columns: 1fr; } }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 0; border-block: 1px solid var(--line); }
+  .stat { min-width: 0; }
+  .stat .k { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+  .stat .v { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .v.small { font-size: 0.95rem; line-height: 1.7; }
+  .boosts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .boost { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-align: left; cursor: pointer; }
+  .boost span { font-size: 0.8rem; color: var(--ink-soft); }
+  .boost:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .board { display: grid; gap: 10px; }
+  .board.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .board.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .card { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; perspective: 700px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .card:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; border-radius: 12px; }
+  .inner { position: absolute; inset: 0; display: block; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform 0.45s ease; }
+  .card.is-flipped .inner, .card.is-matched .inner { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 4px; text-align: center; border-radius: 10px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .back { background: var(--back); color: var(--back-line); }
+  .back::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--back-line); border-radius: 6px; opacity: 0.55; }
+  .front { transform: rotateY(180deg); border: 1.5px solid var(--line); color: var(--ink); }
+  .front.ar { background: var(--face-ar); }
+  .front.en { background: var(--face-en); }
+  .card.is-miss .front { border-color: var(--miss); }
+  .card.is-matched .front { border-color: var(--match); }
+  .card.is-matched .front::after { content: ""; position: absolute; top: 7px; right: 7px; width: 9px; height: 5px; border-left: 2px solid var(--match); border-bottom: 2px solid var(--match); transform: rotate(-45deg); }
+  .ar { font-family: var(--font-ar); line-height: 1.75; font-weight: 700; }
+  .en { font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+  .cols-3 .ar { font-size: 2rem; } .cols-3 .en { font-size: 1rem; }
+  .cols-4 .ar { font-size: 1.5rem; } .cols-4 .en { font-size: 0.78rem; }
+  .cols-3 .ar.long { font-size: 1.45rem; line-height: 1.45; }
+  .cols-4 .ar.long { font-size: 1.05rem; line-height: 1.4; }
+  .cols-3 .ar.xl { font-size: 1.15rem; line-height: 1.5; } .cols-3 .ar.xxl { font-size: 0.95rem; line-height: 1.5; }
+  .cols-4 .ar.xl { font-size: 0.88rem; line-height: 1.45; } .cols-4 .ar.xxl { font-size: 0.74rem; line-height: 1.45; }
+  .front { overflow: hidden; }
+  .en.long { font-size: 0.72rem; line-height: 1.25; } .en.xl { font-size: 0.64rem; line-height: 1.25; }
+
+  .note { display: flex; align-items: center; gap: 14px; min-height: 5rem; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .note.idle { color: var(--ink-soft); font-size: 0.92rem; }
+  .note-ar { font: 700 2.1rem/1.6 var(--font-ar); color: var(--accent); flex: none; max-width: 45%; }
+  .note-ar.long { font-size: 1.4rem; } .note-ar.xl { font-size: 1.1rem; max-width: 60%; } .note-ar.xxl { font-size: 0.9rem; max-width: 70%; }
+  .note-tr { font-weight: 700; }
+  .note-d { color: var(--ink-soft); font-size: 0.9rem; }
+
+  .btn { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-weight: 500; cursor: pointer; }
+  .btn.sm { min-height: 36px; padding: 6px 12px; font-size: 0.9rem; }
+  .btn.primary { background: var(--brass); color: var(--on-brass); border-color: transparent; font-weight: 700; }
+  .btn.ghost { background: transparent; color: var(--on-back); border-color: rgba(255,255,255,0.45); }
+  .gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 8px 22px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #1f1f1f; font-weight: 500; cursor: pointer; }
+  button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+  button:disabled { cursor: not-allowed; }
+  @media (hover: hover) { .btn:hover, .st:hover, .chip:hover { border-color: var(--ink-soft); } .btn.primary:hover { filter: brightness(1.06); } }
+
+  .win { padding: 18px 16px; border-radius: 10px; background: var(--back); color: var(--on-back); display: flex; flex-direction: column; gap: 10px; }
+  .win h2 { font: 700 1.9rem/1.2 var(--font-ar); color: var(--back-line); }
+  .tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 4px; background: var(--brass); color: var(--on-brass); font-size: 0.78rem; font-weight: 700; }
+  .win .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+  .shop, .lb, .help { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .shop summary, .lb summary, .help summary { min-height: 48px; padding: 10px 14px; cursor: pointer; font-weight: 700; display: flex; align-items: center; }
+  .help summary { font-weight: 500; }
+  .shop-body, .lb-body, .help-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .help-body { color: var(--ink-soft); font-size: 0.92rem; gap: 8px; }
+  .shop-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .shop-tx { min-width: 0; display: flex; flex-direction: column; }
+  .shop-tx span { color: var(--ink-soft); font-size: .85rem; }
+  .shop-btn { flex: none; min-width: 92px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--brass); color: var(--on-brass); font-weight: 700; cursor: pointer; }
+  .shop-btn:disabled { background: transparent; color: var(--ink-soft); opacity: .7; }
+  .shop-btn[aria-pressed=true] { background: transparent; color: var(--match); }
+  .shop-msg { min-height: 1.2em; color: var(--ink-soft); font-size: .85rem; }
+  html[data-cardback] .back::before { border-color: currentColor; }
+
+  .lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .lb-list li { display: grid; grid-template-columns: 2rem 1fr auto auto; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .lb-list li.me { font-weight: 700; color: var(--accent); }
+  .lb-list .rk { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .lb-list .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-list .sc, .lb-list .sk { font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+  .lb-list .sk { color: var(--ink-soft); min-width: 2.6rem; text-align: right; }
+  .muted { color: var(--ink-soft); font-size: 0.9rem; }
+  .foot { text-align: center; color: var(--ink-soft); font-size: 0.8rem; }
+
+  .overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 24px 20px; background: var(--bg); color: var(--ink); overflow-y: auto; }
+  .panel { max-width: 400px; width: 100%; margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .panel img.big-logo { width: 96px; height: 96px; border-radius: 22px; }
+  .panel .muted { max-width: 34ch; }
+  .points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; width: 100%; }
+  .points li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .points b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--brass); color: var(--on-brass); display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+  .panel .btn, .panel .gbtn { width: 100%; }
+  .field { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
+  .field input[type=text] { min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 1rem; }
+  .check { display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%; min-height: 44px; }
+  .check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+  .msg { min-height: 1.3em; font-size: 0.9rem; color: var(--ink-soft); }
+  .sharepv { width: 100%; max-width: 360px; aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 70; max-width: min(90vw, 420px); padding: 10px 16px; border-radius: 10px; background: var(--back); color: var(--on-back); font-size: 0.92rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+  @media (prefers-reduced-motion: reduce) { .inner { transition: none; } .coins.bump { animation: none; } }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <div class="topbar">
+    <div class="tb-left">
+      <button type="button" class="chip" id="about-btn" aria-label="About this game">?</button>
+      <button type="button" class="chip" id="acct-btn">Sign in</button>
+    </div>
+    <div class="coins" id="coins" role="status" aria-live="polite" aria-label="Coins"><span class="coin" aria-hidden="true">ع</span><span id="coin-n">0</span> coins</div>
+  </div>
+
+  <header class="brand">
+    <img class="logo" src="logo.svg" alt="Maknaz Learning Games logo" width="72" height="72">
+    <div>
+      <h1>Maknaz Learning Games</h1>
+      <p class="sub">Match Arabic words with their meanings. Learn as you play.</p>
+    </div>
+  </header>
+
+  <button type="button" class="btn primary" id="install" hidden>Install app on this phone</button>
+
+  <section class="row2" aria-label="Daily streak and daily challenge">
+    <div class="tile" id="streak-tile">
+      <div class="k">Daily streak</div>
+      <div class="big">🔥 <span id="streak-n">0</span> <small id="streak-u">days</small></div>
+      <div class="tile-s" id="streak-s"></div>
+    </div>
+    <div class="tile" id="daily-tile">
+      <div class="k">Daily challenge</div>
+      <div class="tile-t" id="daily-t"></div>
+      <div class="tile-s" id="daily-s"></div>
+      <button type="button" class="btn primary sm" id="daily-play">Play</button>
+    </div>
+  </section>
+
+  <div class="modebar" id="modebar" hidden>
+    <span id="modebar-t">Daily challenge</span>
+    <button type="button" class="btn sm" id="modebar-back">Back to stages</button>
+  </div>
+
+  <div id="stage-wrap" style="display:flex;flex-direction:column;gap:18px">
+    <section aria-labelledby="level-label">
+      <p class="label" id="level-label">Level</p>
+      <div class="seg" id="levels" role="group" aria-labelledby="level-label"></div>
+    </section>
+    <section aria-labelledby="stage-label">
+      <p class="label" id="stage-label">Stage</p>
+      <details class="stages" id="stages">
+        <summary>
+          <span class="s-text"><span class="s-main" id="s-main"></span><span class="s-topic" id="s-topic"></span></span>
+          <span class="s-done" id="s-done"></span>
+        </summary>
+        <div class="stage-grid" id="stage-grid" role="group" aria-label="Choose a stage"></div>
+      </details>
+      <p class="blurb" id="blurb"></p>
+    </section>
+  </div>
+
+  <section class="recap" aria-labelledby="recap-label">
+    <p class="label" id="recap-label">Words in this game</p>
+    <ul id="recap"></ul>
+  </section>
+
+  <div class="stats" aria-label="Progress">
+    <div class="stat"><div class="k">Moves</div><div class="v" id="moves">0</div></div>
+    <div class="stat"><div class="k">Time</div><div class="v" id="time">0:00</div></div>
+    <div class="stat"><div class="k">Pairs</div><div class="v" id="found">0/6</div></div>
+    <div class="stat"><div class="k">Best</div><div class="v small" id="best">None yet</div></div>
+  </div>
+
+  <div class="boosts" role="group" aria-label="Spend coins">
+    <button type="button" class="boost" id="peek"><b>Peek</b><span>Show every card for 2 seconds. 20 coins</span></button>
+    <button type="button" class="boost" id="hint"><b>Reveal a pair</b><span>Match one pair for you. 30 coins</span></button>
+  </div>
+
+  <div id="board" class="board cols-3"></div>
+  <div id="note" class="note idle" aria-live="polite"></div>
+
+  <section id="win" class="win" hidden aria-live="polite">
+    <h2 lang="ar" dir="rtl">ما شاء الله</h2>
+    <p id="win-text"></p>
+    <div class="row">
+      <button type="button" class="btn primary" id="share-btn">Share result</button>
+      <button type="button" class="btn ghost" id="next">Next stage</button>
+      <button type="button" class="btn ghost" id="again">Play again</button>
+    </div>
+  </section>
+
+  <button type="button" class="btn" id="restart">Shuffle and restart</button>
+
+  <details class="lb" id="lb">
+    <summary>Leaderboard</summary>
+    <div class="lb-body" id="lb-body"><p class="muted">Open to see the top players.</p></div>
+  </details>
+
+  <details class="help">
+    <summary>How to put this on your home screen</summary>
+    <div class="help-body">
+      <p><strong>Android (Chrome):</strong> tap the menu with three dots, then Install app or Add to Home screen.</p>
+      <p><strong>iPhone (Safari):</strong> tap the Share button, then Add to Home Screen.</p>
+      <p>Open the game from the new icon and it runs full screen like an app.</p>
+    </div>
+  </details>
+
+  <p class="foot">Maknaz Learning Games. Free to play. Your progress stays on this device unless you sign in.</p>
+</main>
+
+<div class="overlay" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-t" hidden>
+  <div class="panel">
+    <img class="big-logo" src="logo.svg" alt="" width="96" height="96">
+    <h2 id="welcome-t">Welcome to Maknaz Learning Games</h2>
+    <p class="muted">A free memory game for learning Arabic and Islamic vocabulary, one card at a time.</p>
+    <ul class="points">
+      <li><b>1</b><span>Flip two cards and match each Arabic word with its English meaning.</span></li>
+      <li><b>2</b><span>Every match shows how to say the word and what it means, so you learn as you play.</span></li>
+      <li><b>3</b><span>Play 8 levels with 7,200 fully vowelled words, from worship and daily life to sentences, Qur'an, Hadith and classical Arabic.</span></li>
+      <li><b>4</b><span>Come back every day for a new daily challenge and build your streak. Share your results with friends.</span></li>
+    </ul>
+    <button type="button" class="btn primary" id="welcome-go">Start playing</button>
+    <button type="button" class="btn" id="welcome-signin">Sign in with Google (optional)</button>
+    <p class="muted">No account needed. Sign in only if you want to keep your progress on every device or join the leaderboard.</p>
+  </div>
+</div>
+
+<div class="overlay" id="sheet" role="dialog" aria-modal="true" aria-label="Account" hidden></div>
+
+<div class="overlay" id="share" role="dialog" aria-modal="true" aria-labelledby="share-t" hidden>
+  <div class="panel">
+    <h2 id="share-t">Share your result</h2>
+    <img class="sharepv" id="share-img" alt="Your result card" hidden>
+    <p class="msg" id="share-msg" role="status">Making your card...</p>
+    <button type="button" class="btn primary" id="share-native" hidden>Share</button>
+    <a class="btn primary" id="share-wa" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center;justify-content:center" hidden>Send on WhatsApp</a>
+    <button type="button" class="btn" id="share-save" hidden>Save image</button>
+    <button type="button" class="btn" id="share-close">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="g" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol></svg>
+
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
