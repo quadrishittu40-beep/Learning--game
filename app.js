@@ -71,6 +71,30 @@
     var d = doneList(level).slice();
     if (d.indexOf(stage) === -1) { d.push(stage); save(P + "done:" + level, d); }
   }
+  /* Locking: a round opens when the round before it is done, and a level opens when the level before it is finished.
+     Rounds already finished stay open, and so do levels that already have progress (older saves and synced devices). */
+  function levelComplete(l) {
+    var seen = {}, n = 0;
+    doneList(l).forEach(function (x) { if (!seen[x]) { seen[x] = 1; n++; } });
+    return n >= LEVELS[l].stages;
+  }
+  function levelOpen(l) { return l === 0 || levelComplete(l - 1) || doneList(l).length > 0; }
+  function roundOpen(l, s) {
+    if (!levelOpen(l)) return false;
+    return s === 0 || isDone(l, s) || isDone(l, s - 1);
+  }
+  function firstOpenIn(l) {
+    for (var s = 0; s < stagesOf(l); s++) if (roundOpen(l, s) && !isDone(l, s)) return s;
+    return 0;
+  }
+  function firstOpen() {
+    for (var l = 0; l < LEVELS.length; l++) {
+      if (!levelOpen(l) || levelComplete(l)) continue;
+      return { l: l, s: firstOpenIn(l) };
+    }
+    return { l: LEVELS.length - 1, s: 0 };
+  }
+
   /* Balance = earned - spent. Both only grow, so syncing devices can never bring spent coins back. */
   function earned() { return store(P + "earned", 0); }
   function spent() { return store(P + "spent", 0); }
@@ -218,12 +242,21 @@
       b.type = "button";
       b.setAttribute("aria-pressed", mode === "stage" && i === levelIndex ? "true" : "false");
       b.innerHTML = '<span class="lv">' + l.name + '</span><span class="lv-s">' + doneList(i).length + "/" + l.stages + "</span>";
-      b.addEventListener("click", function () { mode = "stage"; levelIndex = i; stageIndex = 0; newGame(); });
+      if (!levelOpen(i)) {
+        b.disabled = true;
+        b.title = "Finish " + LEVELS[i - 1].name + " to open this level";
+        b.setAttribute("aria-label", l.name + ", locked. Finish " + LEVELS[i - 1].name + " first.");
+        b.querySelector(".lv-s").textContent = "\uD83D\uDD12";
+      }
+      b.addEventListener("click", function () { if (!levelOpen(i)) return; mode = "stage"; levelIndex = i; stageIndex = firstOpenIn(i); newGame(); });
       els.levels.appendChild(b);
     });
   }
   function renderStages() {
     els.grid.textContent = "";
+    var lockHint = document.createElement("p"); lockHint.className = "grp hint";
+    lockHint.textContent = "Finish a round to open the next one.";
+    els.grid.appendChild(lockHint);
     for (var s = 0; s < stagesOf(levelIndex); s++) {
       var o = secOf(levelIndex, s);
       if (o.r === 0) {
@@ -236,9 +269,11 @@
         b.type = "button";
         b.className = "st" + (isDone(levelIndex, s) ? " done" : "") + (s === stageIndex ? " current" : "");
         b.textContent = o.r + 1;
-        b.setAttribute("aria-label", "Stage " + (o.sec + 1) + ", round " + (o.r + 1) + ", " + o.t.name + (isDone(levelIndex, s) ? ", done" : ""));
+        var open = roundOpen(levelIndex, s);
+        b.setAttribute("aria-label", "Stage " + (o.sec + 1) + ", round " + (o.r + 1) + ", " + o.t.name + (isDone(levelIndex, s) ? ", done" : open ? "" : ", locked"));
+        if (!open) { b.disabled = true; b.classList.add("locked"); b.title = "Finish the round before this one first"; }
         if (s === stageIndex) b.setAttribute("aria-current", "true");
-        b.addEventListener("click", function () { stageIndex = s; els.stages.open = false; newGame(); });
+        b.addEventListener("click", function () { if (!roundOpen(levelIndex, s)) return; stageIndex = s; els.stages.open = false; newGame(); });
         els.grid.appendChild(b);
       })(s, o);
     }
@@ -414,9 +449,8 @@
   function advance() {
     if (mode === "daily") { mode = "stage"; newGame(); return; }
     if (stageIndex === stagesOf(levelIndex) - 1) {
-      if (levelIndex < LEVELS.length - 1) levelIndex++;
-      stageIndex = 0;
-    } else { stageIndex++; }
+      if (levelIndex < LEVELS.length - 1 && levelOpen(levelIndex + 1)) { levelIndex++; stageIndex = 0; }
+    } else if (roundOpen(levelIndex, stageIndex + 1)) { stageIndex++; }
     newGame();
   }
   els.next.addEventListener("click", advance);
@@ -729,6 +763,7 @@
     applying = true;
     Object.keys(data).forEach(function (k) { if (k.indexOf(P) === 0) save(k, data[k]); });
     applying = false;
+    if (mode === "stage" && !roundOpen(levelIndex, stageIndex)) { var fo2 = firstOpen(); levelIndex = fo2.l; stageIndex = fo2.s; newGame(); return; }
     renderAll();
   }
   window.mk = {
@@ -743,7 +778,8 @@
   /* ---------- start ---------- */
   (function () {
     var pos = store(P + "pos", null);
-    if (pos && pos.l >= 0 && pos.l < LEVELS.length && pos.s >= 0 && pos.s < stagesOf(pos.l)) { levelIndex = pos.l; stageIndex = pos.s; }
+    if (pos && pos.l >= 0 && pos.l < LEVELS.length && pos.s >= 0 && pos.s < stagesOf(pos.l) && roundOpen(pos.l, pos.s)) { levelIndex = pos.l; stageIndex = pos.s; }
+    else { var fo = firstOpen(); levelIndex = fo.l; stageIndex = fo.s; }
     buildShop();
     newGame();
     renderStreak(); renderDaily();

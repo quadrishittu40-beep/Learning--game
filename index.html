@@ -93,6 +93,8 @@
   .st { position: relative; min-height: 46px; border: 1px solid var(--line); border-radius: 6px; background: transparent; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
   .st.done { border-color: var(--match); color: var(--match); }
   .st.done::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 3px; border-left: 2px solid var(--match); border-bottom: 2px solid var(--match); transform: rotate(-45deg); }
+  .st.locked, .st:disabled { opacity: 0.4; cursor: not-allowed; }
+  #levels button:disabled { opacity: 0.55; cursor: not-allowed; }
   .st.current { background: var(--back); border-color: var(--back); color: var(--on-back); }
   .st.current::after { border-color: var(--back-line); }
 
@@ -318,7 +320,7 @@
     <ul class="points">
       <li><b>1</b><span>Flip two cards and match each Arabic word with its English meaning.</span></li>
       <li><b>2</b><span>Every match shows how to say the word and what it means, so you learn as you play.</span></li>
-      <li><b>3</b><span>Play 8 levels with 7,200 fully vowelled words, from worship and daily life to sentences, Qur'an, Hadith and classical Arabic.</span></li>
+      <li><b>3</b><span>Play 8 levels, each opening when you finish the one before, with 7,200 fully vowelled words, from worship and daily life to sentences, Qur'an, Hadith and classical Arabic.</span></li>
       <li><b>4</b><span>Come back every day for a new daily challenge and build your streak. Share your results with friends.</span></li>
     </ul>
     <button type="button" class="btn primary" id="welcome-go">Start playing</button>
