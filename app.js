@@ -38,7 +38,7 @@
     dailyT: $("daily-t"), dailyS: $("daily-s"), dailyPlay: $("daily-play"),
     modebar: $("modebar"), modebarT: $("modebar-t"), modebarBack: $("modebar-back"),
     acct: $("acct-btn"), about: $("about-btn"), lb: $("lb"), lbBody: $("lb-body"),
-    welcome: $("welcome"), sheet: $("sheet"), share: $("share"), toastEl: $("toast")
+    welcome: $("welcome"), sheet: $("sheet"), share: $("share"), toastEl: $("toast"), cert: $("cert"), certBtn: $("cert-btn")
   };
 
   var levelIndex = 0, stageIndex = 0, mode = "stage", dayKey = "";
@@ -94,6 +94,14 @@
     }
     return { l: LEVELS.length - 1, s: 0 };
   }
+
+  /* Certificates: one for every finished stage (a section of 50 rounds) in a level. */
+  function secDone(l, si) {
+    var t = LEVELS[l].topics[si];
+    for (var s = t.first; s < t.first + t.rounds; s++) if (!isDone(l, s)) return false;
+    return true;
+  }
+  function certKey(l, si) { return P + "cert:" + l + ":" + si; }
 
   /* Balance = earned - spent. Both only grow, so syncing devices can never bring spent coins back. */
   function earned() { return store(P + "earned", 0); }
@@ -303,7 +311,7 @@
     if (daily) els.modebarT.textContent = "Daily challenge · " + new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
   }
   function renderAll() {
-    refreshCoins(false); renderLevels(); renderStages(); updateStats(); renderStreak(); renderDaily(); applyBack();
+    refreshCoins(false); renderLevels(); renderStages(); updateStats(); renderStreak(); renderDaily(); applyBack(); renderCerts();
   }
 
   /* ---------- game ---------- */
@@ -363,7 +371,10 @@
     var better = !prev || L.isBetter(prev, cur);
     if (better) save(bestKey(), cur);
     var wasLevelDone = doneList(levelIndex).length >= stagesOf(levelIndex);
+    var csec = secOf(levelIndex, stageIndex).sec, wasSecDone = secDone(levelIndex, csec);
     markDone(levelIndex, stageIndex);
+    var certNew = !wasSecDone && secDone(levelIndex, csec) ? { l: levelIndex, s: csec } : null;
+    if (certNew && !store(certKey(certNew.l, certNew.s), null)) save(certKey(certNew.l, certNew.s), L.dayKey());
     var ek = P + "earn:" + levelIndex + ":" + stageIndex, rw = reward(levelIndex, moves, total);
     var gain = Math.max(0, rw - store(ek, 0));
     if (gain) { save(ek, rw); earn(gain); } else { updateBoosts(); }
@@ -376,7 +387,7 @@
       levelName: LEVELS[levelIndex].name, stages: stagesOf(levelIndex), stage: stageIndex + 1,
       moves: moves, secs: seconds, streak: streak, gain: gain, better: better, word: first,
       tier: tier(levelIndex, stageIndex), topic: topic.name,
-      lastStage: stageIndex === stagesOf(levelIndex) - 1
+      lastStage: stageIndex === stagesOf(levelIndex) - 1, cert: certNew
     };
   }
   function winDaily() {
@@ -410,6 +421,12 @@
     if (r.streak > 1) els.winText.appendChild(tagEl(r.streak + "-day streak"));
     if (r.kind === "level") els.winText.appendChild(document.createTextNode(" You finished " + r.levelName + "!"));
     else if (r.lastStage && levelIndex >= LEVELS.length - 1 && mode === "stage") els.winText.appendChild(document.createTextNode(" You finished every level."));
+    els.certBtn.hidden = !r.cert;
+    if (r.cert) {
+      els.winText.appendChild(document.createTextNode(" You finished Stage " + (r.cert.s + 1) + " of " + LEVELS[r.cert.l].name + "! Your certificate is ready."));
+      els.certBtn.onclick = function () { openCert(r.cert.l, r.cert.s); };
+    }
+    renderCerts();
     els.next.textContent = mode === "daily" ? "Back to stages" : (r.lastStage && levelIndex < LEVELS.length - 1 ? "Next level" : "Next round");
     els.win.hidden = false;
     var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -546,7 +563,7 @@
 
   /* ---------- overlays, toast ---------- */
   function syncInert() {
-    var open = [els.welcome, els.sheet, els.share].some(function (e) { return e && !e.hidden; });
+    var open = [els.welcome, els.sheet, els.share, els.cert].some(function (e) { return e && !e.hidden; });
     els.app.inert = open;
   }
   var toastTimer = null;
@@ -727,10 +744,137 @@
   $("share-close").addEventListener("click", closeShare);
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    if (!els.share.hidden) closeShare();
+    if (!els.cert.hidden) closeCert();
+    else if (!els.share.hidden) closeShare();
     else if (!els.sheet.hidden && window.mkCloud) window.mkCloud.close();
     else if (!els.welcome.hidden) closeWelcome();
   });
+
+  /* ---------- certificates ---------- */
+  var certBlobUrl = "", certCur = null;
+  function certList() {
+    var out = [];
+    LEVELS.forEach(function (Lv, l) { Lv.topics.forEach(function (t, si) { if (secDone(l, si)) out.push({ l: l, s: si }); }); });
+    return out;
+  }
+  function certDate(l, si) {
+    var k = store(certKey(l, si), null), m = k && /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+    var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date();
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  }
+  function certLabel(l, si) { return LEVELS[l].name + " \u00b7 Stage " + (si + 1) + " \u00b7 " + LEVELS[l].topics[si].name; }
+  function renderCerts() {
+    var body = $("certs-body"), list = certList();
+    $("certs-sum").textContent = "My certificates" + (list.length ? " (" + list.length + ")" : "");
+    body.textContent = "";
+    if (!list.length) {
+      var p = document.createElement("p"); p.className = "muted";
+      p.textContent = "Finish all 50 rounds of a stage to earn its certificate. Each level has three stages.";
+      body.appendChild(p); return;
+    }
+    list.forEach(function (c) {
+      var row = document.createElement("div"); row.className = "cert-row";
+      var sp = document.createElement("span"); sp.textContent = LEVELS[c.l].name + " \u00b7 Stage " + (c.s + 1);
+      var sm = document.createElement("small"); sm.textContent = LEVELS[c.l].topics[c.s].name; sp.appendChild(sm);
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn sm"; b.textContent = "View";
+      b.addEventListener("click", function () { openCert(c.l, c.s); });
+      row.appendChild(sp); row.appendChild(b); body.appendChild(row);
+    });
+  }
+  function drawCert(name, l, si, logo) {
+    var W = 1600, H = 1130, c = document.createElement("canvas"); c.width = W; c.height = H;
+    var x = c.getContext("2d"), t = LEVELS[l].topics[si];
+    x.fillStyle = "#0B2A5B"; x.fillRect(0, 0, W, H);
+    x.save(); x.translate(W / 2, H / 2); x.strokeStyle = "rgba(212,169,55,0.07)"; x.lineWidth = 8;
+    for (var k = 0; k < 2; k++) { x.save(); x.rotate(k * Math.PI / 4); x.strokeRect(-380, -380, 760, 760); x.restore(); }
+    x.restore();
+    rr(x, 40, 40, W - 80, H - 80, 24); x.strokeStyle = "#D4A937"; x.lineWidth = 6; x.stroke();
+    rr(x, 62, 62, W - 124, H - 124, 16); x.lineWidth = 2; x.stroke();
+    x.textAlign = "center"; x.textBaseline = "alphabetic"; x.direction = "ltr";
+    var top = 120;
+    if (logo) { rr(x, W / 2 - 50, 96, 100, 100, 22); x.save(); x.clip(); x.drawImage(logo, W / 2 - 50, 96, 100, 100); x.restore(); top = 236; }
+    x.fillStyle = "#D4A937"; x.font = '700 30px "Reem Kufi","Hanken Grotesk",sans-serif';
+    x.fillText("MAKNAZ LEARNING GAMES", W / 2, top);
+    x.fillStyle = "#FFFFFF"; x.font = '700 88px "Reem Kufi","Hanken Grotesk",serif';
+    x.fillText("Certificate of Completion", W / 2, top + 105);
+    x.fillStyle = "#C9D8F2"; x.font = '500 34px "Hanken Grotesk",sans-serif';
+    x.fillText("This certificate is proudly presented to", W / 2, top + 190);
+    x.fillStyle = "#F2D27A"; x.direction = /[\u0600-\u06FF]/.test(name) ? "rtl" : "ltr";
+    fit(x, name, '700 {px}px "Reem Kufi","Amiri","Hanken Grotesk",serif', 1200, 104, 48);
+    x.fillText(name, W / 2, top + 305); x.direction = "ltr";
+    x.strokeStyle = "#D4A937"; x.lineWidth = 2; x.beginPath(); x.moveTo(W / 2 - 360, top + 335); x.lineTo(W / 2 + 360, top + 335); x.stroke();
+    x.fillStyle = "#C9D8F2"; x.font = '500 34px "Hanken Grotesk",sans-serif';
+    x.fillText("for finishing every round of", W / 2, top + 395);
+    x.fillStyle = "#FFFFFF"; x.font = '700 64px "Reem Kufi","Hanken Grotesk",sans-serif';
+    x.fillText(LEVELS[l].name + " \u00b7 Stage " + (si + 1), W / 2, top + 475);
+    x.fillStyle = "#F2D27A"; fit(x, t.name, '700 {px}px "Hanken Grotesk",sans-serif', 1100, 44, 26);
+    x.fillText(t.name, W / 2, top + 535);
+    x.fillStyle = "#C9D8F2"; x.font = '500 30px "Hanken Grotesk",sans-serif';
+    x.fillText(t.rounds + " rounds \u00b7 " + (t.rounds * t.per) + " Arabic words and meanings", W / 2, top + 585);
+    x.fillStyle = "#C9D8F2"; x.font = '500 30px "Hanken Grotesk",sans-serif';
+    x.fillText("Awarded on " + certDate(l, si), W / 2, H - 130);
+    x.fillStyle = "#D4A937"; x.font = '700 26px "Hanken Grotesk",sans-serif';
+    x.fillText(location.host, W / 2, H - 90);
+    return c;
+  }
+  function closeCert() {
+    els.cert.hidden = true; syncInert();
+    if (certBlobUrl) { try { URL.revokeObjectURL(certBlobUrl); } catch (e) {} certBlobUrl = ""; }
+    $("cert-img").hidden = true;
+  }
+  function openCert(l, si) {
+    certCur = { l: l, s: si };
+    var nameEl = $("cert-name"), msg = $("cert-msg");
+    var prof = window.mk && window.mk.getProfile ? window.mk.getProfile() : null;
+    nameEl.value = lsGet("mk:certname") || (prof && prof.name) || "";
+    $("cert-for").textContent = certLabel(l, si);
+    $("cert-img").hidden = true; ["cert-native", "cert-wa", "cert-save"].forEach(function (i) { $(i).hidden = true; });
+    msg.textContent = nameEl.value ? "" : "Type your name, then make your certificate.";
+    els.cert.hidden = false; syncInert();
+    try { nameEl.focus(); } catch (e) {}
+    if (nameEl.value.trim().length >= 2) makeCert();
+  }
+  function makeCert() {
+    var nameEl = $("cert-name"), msg = $("cert-msg"), name = nameEl.value.replace(/\s+/g, " ").trim();
+    if (name.length < 2 || name.length > 40) { msg.textContent = "Please enter a name of 2 to 40 characters."; return; }
+    lsSet("mk:certname", name);
+    var l = certCur.l, si = certCur.s;
+    msg.textContent = "Making your certificate...";
+    ["cert-native", "cert-wa", "cert-save"].forEach(function (i) { $(i).hidden = true; });
+    Promise.all([fontsReady(), loadLogo()]).then(function (v) {
+      function done(blob) {
+        if (!blob) { msg.textContent = "Could not make the image. Please try again."; return; }
+        if (certBlobUrl) { try { URL.revokeObjectURL(certBlobUrl); } catch (e) {} }
+        certBlobUrl = URL.createObjectURL(blob);
+        var img = $("cert-img"); img.src = certBlobUrl; img.hidden = false;
+        msg.textContent = "Your certificate is ready.";
+        var text = "I finished " + LEVELS[l].name + " Stage " + (si + 1) + " (" + LEVELS[l].topics[si].name + ") on " + SITE + "! Can you? " + location.origin + "/?ref=cert";
+        var wa = $("cert-wa"); wa.href = "https://wa.me/?text=" + encodeURIComponent(text); wa.hidden = false;
+        var sv = $("cert-save"); sv.hidden = false;
+        sv.onclick = function () {
+          var a = document.createElement("a"); a.href = certBlobUrl; a.download = "maknaz-certificate-L" + (l + 1) + "-S" + (si + 1) + ".png";
+          document.body.appendChild(a); a.click(); a.remove();
+        };
+        if (navigator.share) {
+          var nat = $("cert-native"); nat.hidden = false;
+          nat.onclick = function () {
+            var file = null; try { file = new File([blob], "maknaz-certificate.png", { type: "image/png" }); } catch (e) {}
+            var data = { text: text };
+            if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
+            navigator.share(data).catch(function () {});
+          };
+        }
+      }
+      function make(logo, retry) {
+        try { drawCert(name, l, si, logo).toBlob(function (blob) { if (!blob && retry) make(null, false); else done(blob); }, "image/png"); }
+        catch (e) { if (retry) make(null, false); else done(null); }
+      }
+      make(v[1], true);
+    }).then(null, function () { msg.textContent = "Could not make the image. Please try again."; });
+  }
+  $("cert-make").addEventListener("click", makeCert);
+  $("cert-name").addEventListener("keydown", function (e) { if (e.key === "Enter") makeCert(); });
+  $("cert-close").addEventListener("click", closeCert);
 
   /* ---------- install, offline ---------- */
   var deferredInstall = null;
@@ -782,7 +926,7 @@
     else { var fo = firstOpen(); levelIndex = fo.l; stageIndex = fo.s; }
     buildShop();
     newGame();
-    renderStreak(); renderDaily();
+    renderStreak(); renderDaily(); renderCerts();
     if (lsGet("mk:authed") === "1") {
       ensureCloud().then(function (c) { c.start(); }, function () {});
     }
