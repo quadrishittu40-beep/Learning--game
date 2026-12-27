@@ -7,7 +7,8 @@
     { name: "Level 1", title: "Foundations" }, { name: "Level 2", title: "Practice" },
     { name: "Level 3", title: "Sentences" }, { name: "Level 4", title: "Mastery" },
     { name: "Level 5", title: "Scholarship" }, { name: "Level 6", title: "Specialisation" },
-    { name: "Level 7", title: "Expertise" }, { name: "Level 8", title: "Mastery of Arabic" }
+    { name: "Level 7", title: "Expertise" }, { name: "Level 8", title: "Mastery of Arabic" },
+    { name: "Level 9", title: "Worship in Detail" }
   ];
   LEVELS.forEach(function (Lv, li) {
     Lv.topics = LEVEL_DATA[li]; Lv.stages = 0;
