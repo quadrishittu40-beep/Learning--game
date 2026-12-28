@@ -1,4 +1,4 @@
-const CACHE = "maknaz-v7";
+const CACHE = "maknaz-v8";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "logo.svg", "data.js", "logic.js", "app.js", "cloud.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
