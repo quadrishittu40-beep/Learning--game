@@ -102,6 +102,25 @@
     render();
   }
 
+  async function deleteAccount() {
+    if (!user) return;
+    if (!window.confirm("Delete your account and all your cloud data (progress backup, name and leaderboard entry)? Progress saved on this device stays. This cannot be undone.")) return;
+    say = "Deleting..."; render();
+    try {
+      var f = await load(), u = user;
+      try { await f.F.deleteDoc(f.F.doc(f.db, "mkpub", u.uid)); } catch (e) {}
+      await f.F.deleteDoc(f.F.doc(f.db, "mkplayers", u.uid));
+      await f.A.deleteUser(u);
+      uid = null; flag(false);
+      say = "Your account and cloud data were deleted. Progress on this device is kept.";
+    } catch (e) {
+      say = e && e.code === "auth/requires-recent-login"
+        ? "For safety, please sign out, sign in again, then tap Delete my account straight away."
+        : "Could not delete right now. Check your connection and try again.";
+    }
+    render();
+  }
+
   /* ---------- leaderboard ---------- */
   async function board() {
     var f = await load(), F = f.F;
@@ -160,8 +179,10 @@
       p.appendChild(btn("Save", "btn primary", function () { saveProfile(inp.value, cb.checked); }));
       p.appendChild(el("p", "msg", say));
       p.appendChild(btn("Sign out", "btn", signOut));
+      p.appendChild(btn("Delete my account", "btn", deleteAccount));
       p.appendChild(btn("Close", "btn", close));
     }
+    var pl = el("p", "muted"); var pa = document.createElement("a"); pa.href = "privacy.html"; pa.textContent = "Privacy policy"; pa.target = "_blank"; pa.rel = "noopener"; pl.appendChild(pa); p.appendChild(pl);
     sheet.appendChild(p);
   }
   function open() {
